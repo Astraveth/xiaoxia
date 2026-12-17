@@ -1,0 +1,263 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><meta name="theme-color" content="#f8f5fa"><meta name="apple-mobile-web-app-capable" content="yes"><title>小夏账本</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:620px;background:#f8f5fa;color:#392e44;font:16px system-ui;overflow-wrap:anywhere}main{padding:18px 18px 110px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}button,input{font:inherit;border:0;border-radius:18px;padding:12px 15px;min-height:46px;color:#6c4d7e;background:#eee6f5}button:active{opacity:.65}button:disabled{opacity:.4}h1{font-size:27px;margin:18px 0}h2{font-size:21px}small,p{color:#776982;font-size:14px;line-height:1.7}section,.card{background:white;border-radius:23px;padding:18px;margin:12px 0;box-shadow:0 4px 18px #48235b08}.card{display:block;width:100%;text-align:left;border-left:7px solid var(--c);color:inherit}.card b{font-size:18px}.card .row{margin-top:14px}strong{font-size:21px;color:#6c4d7e;font-variant-numeric:tabular-nums}article{position:relative;overflow:hidden;padding:22px;background:linear-gradient(115deg,#6c4d7e,#795f9c);color:white;border-radius:25px;margin:14px 0 24px}article:after{content:"";position:absolute;right:-28px;top:-35px;width:100px;height:100px;border:22px solid #f0d8f030;border-radius:50%;box-shadow:0 0 0 19px #eedaca28}article b{display:block;font-size:31px;margin-top:12px;position:relative;z-index:1}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:620px;padding:15px 18px 22px;background:#f8f5fa}nav button{flex:1}.primary{background:#6c4d7e;color:white;font-weight:bold;padding:16px}.danger{background:#fce7ed;color:#a32b4c}.empty{text-align:center;padding:12vh 0 0}.book{margin:auto;width:76px;height:91px;border-radius:8px 17px 17px 8px;background:linear-gradient(90deg,#6c4d7e 18%,#795f9c 18%);box-shadow:6px 5px #eedaca,12px 10px #f0d8f0;transform:rotate(-9deg);color:white;font-size:36px;line-height:80px}aside{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:#27163466;display:flex;align-items:flex-end;z-index:3}aside:empty{display:none}aside section{margin:0 auto;width:100%;max-width:620px;max-height:95%;overflow:auto;border-radius:26px 26px 0 0;padding:20px 22px 30px}aside button,input{display:block;width:100%;margin-top:12px}input{background:#f7f4fa;outline-color:#795f9c;border:1px solid #eee6f5}.picked{background:#f0d8f0}.line{margin:0;padding:16px 6px;background:white;border-radius:14px;width:100%;text-align:left;color:inherit}.line strong{font-size:17px;flex-shrink:0}.stack{padding:8px}em{font-style:normal;color:#a32b4c}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}.card.picked{background:#ede4f5}header{align-items:flex-start}header h1{min-width:0;flex:1;line-height:36px;word-break:break-word}header button{position:relative;flex:0 0 76px;height:46px;margin-top:13px;padding:0;font-size:14px}header sup{position:absolute;right:-4px;top:-5px;background:#795f9c;color:white;border-radius:12px;padding:2px 5px;font-size:11px}@media(max-width:319px){header h1{font-size:21px}header button{flex-basis:64px;font-size:13px}}
+
+.swipe{overflow:hidden;position:relative;border-radius:20px;margin:12px 0;touch-action:pan-y}
+.stack .swipe{margin:0}.swipe>.card{margin:0}.swipe>button{position:relative;transition:transform .18s}
+.actions{display:flex;gap:5px;position:absolute;right:0;top:50%;transform:translateY(-50%);visibility:hidden}
+.shown .actions{visibility:visible}.shown>button{transform:translateX(-205px)}
+label{display:block;margin-top:14px;color:#6c4d7e}input[type=date]{min-width:0;appearance:none}
+#undo:not(:empty){position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#392e44;color:white;white-space:nowrap;padding:5px 8px 5px 18px;border-radius:22px;z-index:2}textarea{width:100%;border-radius:15px;padding:12px;font:inherit;user-select:text;-webkit-user-select:text}.tools{display:flex;gap:8px;margin:8px 0}.tools button{flex:1;padding:9px;font-size:14px}.actions button{padding:10px}.day{padding:10px;color:#795f9c;background:#f8f5fa;border-radius:12px;font-size:14px}nav .primary{flex:2}form .row button{flex:1;padding:14px 6px}
+nav{padding-bottom:max(20px,env(safe-area-inset-bottom))}input,textarea{font-size:16px}header button{flex-basis:70px}aside section{padding-bottom:34px}#paper{display:none}@media print{body{max-width:none;background:white}main,aside,#undo{display:none!important}#paper{display:block}table{width:100%;border-collapse:collapse;break-before:page}table:first-child{break-before:auto}td,th{text-align:left;border-bottom:1px solid #ccc;padding:10px}tr{break-inside:avoid}td:last-child,th:last-child{text-align:right}caption{font-size:22px;color:#6c4d7e;text-align:left;margin:16px 0}}
+</style>
+<body ><main id="app"></main><div id="undo"></div><aside id="sheet"></aside>
+<div id="paper"></div><script src="./fflate.js"></script><script src="./template.js"></script><script src="./ios.js"></script><script>
+const app=document.querySelector('main'),sheet=document.querySelector('aside'),esc=s=>s.split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;')
+let db=JSON.parse(localStorage.getItem('violet')||'{"seq":0,"books":[],"bin":[]}'),cur=null,trash=false,sel=null
+const loose=()=>({id:0,n:'待归类',items:[]}),books=()=>db.books,find=id=>books().find(b=>b.id===id),money=v=>'¥'+Math.floor(v/100).toLocaleString('en-US')+'.'+String(v%100).padStart(2,'0'),sum=b=>money(b.items.reduce((a,x)=>a+x.v,0))
+const btn=(n,f,c='',off=false)=>'<button class="'+c+'" onclick="'+f+'" '+(off?'disabled':'')+'>'+n+'</button>',bar=s=>'<nav>'+s+'</nav>',row=s=>'<div class="row">'+s+'</div>',back=()=>btn('‹ 返回','home()'),empty=(n,p)=>'<div class="empty"><div class="book">¥</div><h2>'+n+'</h2><p>'+p+'</p></div>'
+sheet.onclick=e=>{if(e.target===sheet)closeSheet()}
+function closeSheet(){sheet.innerHTML='';draft=null;pending=[];incoming=null}
+function pop(n,s){sheet.innerHTML='<section><h2>'+n+'</h2>'+s+btn('取消','closeSheet()')+'</section>'}
+let previous=null,timer,pending=[],incoming
+function remember(){
+ previous=JSON.stringify(db)
+}
+function undo(){
+ if(!previous)return
+ let id=cur&&cur.id;db=JSON.parse(previous);cur=find(id)||null;save()
+}
+function notice(can){
+ clearTimeout(timer)
+ if(!document.getElementById)return
+ let box=document.getElementById('undo')
+ box.innerHTML=can?'费用已删除 '+btn('撤销','undo()'):''
+ timer=setTimeout(()=>{box.innerHTML='';previous=null},6500)
+}
+function pin(id){let b=find(id);b.pin=!b.pin;save()}
+function copyRow(id){
+ let x=cur.items.find(x=>x.id===id)
+ form('复制费用',x,true,true)
+}
+function toolsMenu(){pop('账本工具',btn('备份全部数据','backup()')+btn('从备份恢复','FilesOut.pick(true)')+'<p>备份包含全部账本、备注和回收站。文件未加密，请保存在安全位置。</p>')}
+function backup(){FilesOut.backup(JSON.stringify({version:1,db}));closeSheet()}
+function searchMenu(){
+ pop('搜索','<input id="query" placeholder="账本、费用或备注" oninput="searchRows(this.value)"><div id="results"></div>')
+ document.getElementById('query').focus()
+}
+function searchRows(q){
+ let out=[];q=q.trim().toLowerCase()
+ for(let b of books()){
+ if(b.n.toLowerCase().includes(q))out.push(btn(esc(b.n),'jump('+b.id+')'))
+ for(let x of b.items)if(q&&(x.n+' '+(x.note||'')).toLowerCase().includes(q))out.push(btn(esc(b.n)+' · '+esc(x.n)+' '+money(x.v)+'<br>'+esc(x.date||'未设置'),'jump('+b.id+','+x.id+')'))
+ }
+ document.getElementById('results').innerHTML=out.join('')||'<p>没有找到匹配项</p>'
+}
+function jump(id,x){closeSheet();enter(id);if(x)editItem(cur.items.find(r=>r.id===x))}
+function importMenu(){draft=null;
+ pop('导入到「'+esc(cur.n)+'」',btn('粘贴识别','pasteRows()')+btn('选择 Excel 文件','FilesOut.pick(false)')+'<p>例如 1月20打车50、昨天午饭三十元。多笔可分行写。每笔未写日期默认今天，省略年份按今年。Excel 使用 .xlsx 的 sheet1，前三列为日期、费用明细、金额，可加第四列备注。多账本将合并到当前账本。</p>')
+}
+let draft=null;function pasteRows(){
+ let text=draft||'';draft=null
+ pop('粘贴识别','<textarea id="raw" rows="6" placeholder="午餐 38.50">'+esc(text)+'</textarea>'+btn('从剪贴板粘贴','FilesOut.requestPaste()')+btn('预览','previewText()','primary'))
+}
+function insertClipboard(text){
+ let field=document.getElementById('raw')
+ if(field)field.value+=(field.value?'\n':'')+text
+}
+function numericCN(s){
+ if(/^\d+$/.test(s))return +s
+ const digits='零一二三四五六七八九'
+ s=s.replace(/两/g,'二').replace(/〇/g,'零')
+ if(!/[十百千万]/.test(s))return Number([...s].map(c=>digits.indexOf(c)).join(''))
+ let n=0,t=0
+ for(let c of s){let k=digits.indexOf(c);if(k>=0)t=k;else if(c==='万'){n=(n+t)*10000;t=0}else{n+=(t||1)*({十:10,百:100,千:1000}[c]);t=0}}
+ return n+t
+}
+function casual(line){
+ let s=line.normalize('NFKC').trim().replace(/[。!]+$/,'').replace(/人民币/g,'¥')
+ let d=today(),auto=true
+ function setDate(v){if(!auto)return false;auto=false;d=v;return true}
+ let rel=s.match(/大前天|前天|昨天|昨日|今天|今日|明天/)
+ if(rel){let dt=new Date(d);dt.setUTCDate(dt.getUTCDate()+({大前天:-3,前天:-2,昨天:-1,昨日:-1,今天:0,今日:0,明天:1}[rel[0]]));setDate(dt.toISOString().slice(0,10));s=s.replace(rel[0],' ')}
+ let date=s.match(/(?:(\d{4}|[二〇零一三四五六七八九]{4})年)?([零一二三四五六七八九十]{1,3}|\d{1,2})月([零一二三四五六七八九十]{1,3}|\d{1,2})[日号]?/)||
+ s.match(/(?:^|\s)(?:(\d{4})[.\/-])?(\d{1,2})[.\/-](\d{1,2})(?=[日号]|[^\d.]|$)/)
+ if(date&&(!date[0].includes('.')||date[1]||date.index===0&&!/^\d+\.\d+\s*(元|块|圆)/.test(s)&&/[^\d\s]/.test(s.slice(date[0].length))&&/\d/.test(s.slice(date[0].length)))){
+ if(!setDate([date[1]?numericCN(date[1]):d.slice(0,4),...date.slice(2).map(v=>String(numericCN(v)).padStart(2,'0'))].join('-')))return []
+ s=s.replace(date[0],' ').replace(/^\s*[日号]/,'')
+ }
+ s=s.replace(/(?:上午|下午|晚上|早上|中午)?\s*\d{1,2}:\d{2}(?::\d{2})?/g,' ').trim()
+ .replace(/([零〇一二两三四五六七八九十百千万]+)(?:点([零一二三四五六七八九]{1,2}))?(?=元|块|圆|$)/g,(_,a,b)=>numericCN(a)+(b?'.'+[...b].map(numericCN).join(''):''))
+ .replace(/(\d+)[元块](\d)(?:角|毛)?(\d)?分?(?!\d)/g,(_,a,b,c)=>a+'.'+b+(c||''))
+ .replace(/(\d{1,3}),(?=\d{3}(?:\D|$))/g,'$1')
+ let matches=[],pattern=/(?:¥\s*)?\d+(?:\.\d+)?(?:\s*(?:元钱|块钱|元|块|圆))?/g,hit;while((hit=pattern.exec(s)))matches.push(hit)
+ let explicit=matches.filter(m=>/[¥块元圆]/.test(m[0]))
+ let m=explicit.length===1?explicit[0]:matches.length===1?matches[0]:null
+ if(!m||/[-.]\s*$/.test(s.slice(0,m.index))||s[m.index+m[0].length]==='.')return []
+ let n=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/^[\s,:、]+|[\s,:、]+$/g,'').replace(/^(?:花了|支付了?|消费了?|支出|付款|买了)\s*/,'').replace(/(?:花了|支付了?|消费了?|支出|付款|共计|合计|共|用了|花)\s*[: ]*$/,'').trim()
+ if(!n||/^[\d\W]+$/.test(n)&&!/[一-龥]/.test(n))return []
+ return [d,n,m[0].match(/\d+(?:\.\d+)?/)[0],'',auto?'today':'']
+}
+function previewText(){
+ draft=document.getElementById('raw').value;let lines=draft.split(/[\r\n;；。]+/).filter(l=>l.trim()),rows=[]
+ for(let l of lines){
+ if(l.includes('\t')){let a=l.split('\t');if(a.length===2)a=[today(),...a,'','today'];rows.push(a);continue}
+ let pieces=l.split(/[,，、](?!\d{3}(?:\D|$))/)
+ if(pieces.length>1&&pieces.every(p=>casual(p).length))rows.push(...pieces.map(casual))
+ else {let parts=l.trim().split(/\s+/);if(parts.length>1&&parts.every(p=>casual(p).length))rows.push(...parts.map(casual));else rows.push(casual(l))}
+ }
+ preview(rows)
+}
+
+function validDate(s){return /^\d{4}-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+function parseRow(a){
+ let [d='',n='',v='',note='']=a.map(x=>String(x).trim())
+ if(/^\d{5}(?:\.\d+)?$/.test(d))d=new Date((Math.floor(+d)-25569)*86400000).toISOString().slice(0,10)
+ d=d.replace(/^(\d{4})[-./年](\d\d?)[-./月](\d\d?)日?$/,(_,y,m,t)=>y+'-'+m.padStart(2,'0')+'-'+t.padStart(2,'0'))
+ if(d==='未设置')d=''
+ v=v.replace(/^[￥¥]/,'').replace(/元$/,'')
+ if(!n||n.length>80||note.length>200||(d&&!validDate(d))||! /^(?:\d{1,9}|\d{1,3}(?:,\d{3}){1,2})(?:\.\d{1,2})?$/.test(v))return null
+ v=Math.round(Number(v.replace(/,/g,''))*100)
+ return v?{date:d||undefined,n,v,note}:null
+}
+function preview(rows){
+ pending=[];let bad=[],defaults=new Set()
+ if(rows.length>3000)return alert('请分批导入，每次最多 3000 行')
+ rows.forEach((a,i)=>{
+ if((a[0]==='日期'&&a[2]&&!isFinite(+a[2]))||(a[0]==='账本'&&!a[2])||(!a[0]&&a[1]==='合计'))return
+ let auto=a[4]==='today'||!String(a[0]||'').trim();if(auto&&a.length)a[0]=today();let x=parseRow(a);if(x){pending.push(x);if(auto)defaults.add(x)}else bad.push(i+1)
+ })
+ pop('预览 · '+pending.length+' 笔','<p>追加到「'+esc(cur.n)+'」，重复记录也会追加。</p>'+(defaults.size?'<p><em>有 '+defaults.size+' 笔未写日期，已默认今天（'+today()+'），请核对。</em></p>':'')+(bad.length?'<em>无法识别，跳过第 '+bad.slice(0,20).join('、')+' 等 '+bad.length+' 条，请核对金额和日期</em>':'')+'<div style="max-height:38vh;overflow:auto">'+pending.map(x=>'<p>'+(defaults.has(x)?'<em>默认今天 · </em>':'')+esc(x.date||'未设置')+' · '+esc(x.n)+' '+money(x.v)+' '+esc(x.note)+'</p>').join('')+'</div>'+(draft!==null?btn('返回修改','pasteRows()'):'')+btn('确认导入','commitRows()','primary',!pending.length))
+}
+function commitRows(){draft=null;cur.items=pending.map(x=>({...x,id:++db.seq})).concat(cur.items);pending=[];save()}
+function workbook(o){
+ const xml=s=>{if(!s||/<!DOCTYPE/i.test(s))throw Error();let d=new DOMParser().parseFromString(s,'application/xml');if(d.querySelector('parsererror'))throw Error();return d}
+ const tags=(e,n)=>Array.from(e.getElementsByTagNameNS('*',n))
+ if(/date1904="(1|true)"/.test(o['xl/workbook.xml']))throw Error()
+ let strings=tags(xml(o['xl/sharedStrings.xml']||'<sst/>'),'si').map(e=>e.textContent)
+ return tags(xml(o['xl/worksheets/sheet1.xml']),'row').map(r=>{
+ let row=['','','','']
+ for(let c of tags(r,'c')){
+ let ref=c.getAttribute('r'),i=ref?ref.charCodeAt(0)-65:row.findIndex(v=>!v)
+ if(i<0||i>3||ref&&/^[A-Z]{2}/.test(ref))continue
+ let t=c.getAttribute('t'),v=tags(c,'v')[0]
+ row[i]=t==='inlineStr'?c.textContent:t==='s'&&v?strings[+v.textContent]||'':v?v.textContent:''
+ }
+ return row
+ }).filter(a=>a.some(Boolean))
+}
+function receive(code,data){
+ try{
+ if(code===44){if(cur)preview(workbook(data));return}
+ let o=JSON.parse(data);if(o.version!==1)throw Error()
+ incoming=mergeBackup(o.db)
+ pop('恢复备份','<p>合并 '+o.db.books.length+' 个账本和 '+o.db.bin.length+' 条回收站记录。保留现有数据，同名账本自动改名，重复恢复会产生副本。</p>'+btn('确认恢复','db=incoming;incoming=null;save()','primary'))
+ }catch(e){alert('文件格式不支持或数据不完整，请检查后重试')}
+}
+function mergeBackup(src){
+ let out=JSON.parse(JSON.stringify(db)),ids=new Map(),seen=new Set()
+ function id(k){if(!Number.isSafeInteger(k)||k<0)throw Error();if(!ids.has(k))ids.set(k,++out.seq);return ids.get(k)}
+ function check(x){if(typeof x.n!=='string'||!x.n.trim()||seen.has(x.id))throw Error();seen.add(x.id);return id(x.id)}
+ function item(x){if(!Number.isSafeInteger(x.v)||x.v<=0||x.v>99999999999||x.date!=null&&(typeof x.date!=='string'||!validDate(x.date))||x.note!=null&&typeof x.note!=='string')throw Error()
+ return {id:check(x),n:x.n,date:x.date||undefined,v:x.v,note:x.note||''}}
+ function book(b){return {id:check(b),n:b.n,pin:!!b.pin,items:b.items.map(item)}}
+ for(let b of src.books.map(book)){
+ let n=b.n,k=1;while(b.n==='待归类'||out.books.some(a=>a.n===b.n))b.n=n+'（恢复'+k+++'）'
+ out.books.push(b)
+ }
+ for(let r of src.bin){if(r.b)out.bin.push({b:book(r.b)});else{if(typeof r.from!=='string')throw Error();out.bin.push({x:item(r.x),id:id(r.id),from:r.from})}}
+ return out
+}
+
+function save(can=false){notice(can);if(!can)previous=null;
+db.books=books().filter(b=>b.id||b.items.length)
+if(cur&&!find(cur.id))cur=null
+try{localStorage.setItem('violet',JSON.stringify(db))}catch(e){alert('保存失败，请检查可用空间');location.reload();return}
+closeSheet();sel=null;render()}
+function home(){cur=null;trash=false;sel=null;render();window.scrollTo(0,0)}
+function goBack(){if(hideSwipe())return true;if(sheet.innerHTML)closeSheet();else if(sel)selectMode();else if(cur||trash)home();else return false;return true}
+function enter(id){cur=find(id);render();window.scrollTo(0,0)}
+function pickBook(id){if(!sel)return enter(id);if(sel.has(id))sel.delete(id);else sel.add(id);render()}
+function allBooks(){sel=new Set(sel.size===books().length?[]:books().map(b=>b.id));render()}
+function selected(){return cur?[cur]:books().filter(b=>sel.has(b.id))}
+function confirmBooks(){pop('删除选中的 '+sel.size+' 个账本？','<p>同步删除费用吗？</p>'+(!sel.has(0)?btn('保留费用，移至待归类','dropBooks(false)'):'<p>已包含待归类，如需保留费用请先取消勾选待归类。</p>')+btn('账本和费用一起移入回收站','dropBooks(true)','danger'))}
+function dropBooks(all){for(let b of selected()){
+if(!b.id){for(let x of b.items)db.bin.unshift({x,id:0,from:b.n});continue}
+if(!all){target(0).items=target(0).items.concat(b.items);b.items=[]}
+db.bin.unshift({b})}
+db.books=books().filter(b=>!sel.has(b.id));save()}
+function exportsMenu(){pop('导出 '+selected().length+' 个账本',btn('打印 / 存为 PDF','sendFile(true)')+btn('Excel 表格','sendFile(false)'))}
+function sendFile(pdf){FilesOut.create(JSON.stringify(selected()),pdf);closeSheet()}
+
+function today(){let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function clearMenu(){pop('清空回收站？','<p>永久删除全部 '+db.bin.length+' 条记录及其中的费用，无法恢复。</p>'+btn('确认清空','db.bin=[];save()','danger'))}
+let shown=null
+function hideSwipe(){if(!shown)return false;shown.classList.remove('shown');shown=null;return true}
+function quickEdit(id){hideSwipe();if(cur)editItem(cur.items.find(x=>x.id));else form('修改标题',find(id),false)}
+function quickDelete(id){hideSwipe();if(cur){pop('将这笔费用移入回收站？',btn('确认删除','sel=new Set(['+id+']);dropItems()','danger'));return}
+let b=find(id)
+pop('删除「'+esc(b.n)+'」',(b.items.length?'<p>同步删除 '+b.items.length+' 笔费用吗？</p>'+btn('保留费用，移至待归类','sel=new Set(['+id+']);dropBooks(false)'):'')+btn('移入回收站','sel=new Set(['+id+']);dropBooks(true)','danger'))}
+function render(){
+hideSwipe();books().sort((a,b)=>Number(!!b.pin)-Number(!!a.pin))
+for(let b of books())b.items.sort((a,b)=>(b.date||'').localeCompare(a.date||''))
+draw()
+if((cur||trash)&&!sel)app.insertAdjacentHTML("afterbegin",btn("‹ 我的账本","home()"))
+if(sel||trash||!app.querySelectorAll)return
+let rows=cur?cur.items:books()
+app.querySelectorAll('.card,.line').forEach((el,i)=>{
+let id=rows[i].id;if(!id)return
+let box=document.createElement('div');box.className='swipe'
+box.innerHTML='<div class="actions">'+(cur?btn('复制','copyRow('+id+')'):btn(rows[i].pin?'取消置顶':'置顶','pin('+id+')'))+btn('编辑','quickEdit('+id+')')+btn('删除','quickDelete('+id+')','danger')+'</div>'
+el.before(box);box.appendChild(el)
+let x,y,t,block=false
+el.ontouchstart=e=>{
+clearTimeout(t);block=hideSwipe();let a=e.touches[0];x=a.clientX;y=a.clientY
+t=setTimeout(()=>{block=true;quickEdit(id)},450)}
+el.ontouchmove=e=>{let a=e.touches[0];if(Math.abs(a.clientX-x)+Math.abs(a.clientY-y)>9){clearTimeout(t);block=true}}
+el.ontouchcancel=()=>clearTimeout(t)
+el.ontouchend=e=>{clearTimeout(t);let a=e.changedTouches[0];if(!sheet.innerHTML&&x-a.clientX>40&&x-a.clientX>Math.abs(y-a.clientY)*1.5){block=true;shown=box;box.classList.add('shown')}}
+el.addEventListener('click',e=>{if(block){block=false;e.stopImmediatePropagation();e.preventDefault()}},true)
+})
+}
+function draw(){
+if(trash){app.innerHTML='<header><h1>回收站</h1>'+(db.bin.length?btn('一键清空','clearMenu()','danger'):'')+'</header>'+(db.bin.length?'<p>手动清除前一直保留。原账本不存在时，费用恢复到待归类。</p>'+db.bin.map((r,i)=>'<section><small>'+ (r.b?'账本 · '+r.b.items.length+' 笔':'费用 · '+esc(r.from))+'</small><h2>'+esc((r.b||r.x).n)+'</h2><strong>'+(r.b?sum(r.b):money(r.x.v))+'</strong><p></p>'+row(btn('彻底删除','purge('+i+')','danger')+btn('恢复','restore('+i+')'))+'</section>').join(''):empty('回收站是空的','删除的账本和费用会出现在这里'));return}
+if(!cur){app.innerHTML='<header><h1>我的账本</h1>'+(sel?btn('取消选择','selectMode()'):(books().length?btn('批量操作','selectMode()'):'')+btn('回收站'+(db.bin.length?'<sup>'+db.bin.length+'</sup>':''),'trash=true;render();window.scrollTo(0,0)'))+'</header>'+(sel?row('已选 '+sel.size+' 个账本'+btn(sel.size===books().length?'取消全选':'全选','allBooks()')):'<div class="tools">'+btn('搜索','searchMenu()')+btn('备份与恢复','toolsMenu()')+'</div>')+(books().length?books().map((b,i)=>'<button class="card '+(sel&&sel.has(b.id)?'picked':'')+'" style="--c:'+['#795f9c','#b484b0','#518463','#fec187','#6c8fa9'][i%5]+'" onclick="pickBook('+b.id+')"><b>'+(sel?(sel.has(b.id)?'☑ ':'☐ '):'')+(b.pin?'<small>置顶 · </small>':'')+esc(b.n)+'</b>'+row('<small>'+b.items.length+' 笔费用</small><strong>'+sum(b)+'　›</strong>')+'</button>').join(''):empty('写下第一个账本标题',''))+bar(sel?btn('删除','confirmBooks()','danger',!sel.size)+btn('导出','exportsMenu()','primary',!sel.size):btn('＋ 新建账本','editBook(false)','primary'));return}
+let a=cur.items
+app.innerHTML='<header><h1>'+esc(cur.n)+'</h1>'+(cur.id?btn('管理账本','manage()'):'')+btn('导出','exportsMenu()')+'</header><article>本账本合计 · '+a.length+' 笔<b>'+sum(cur)+'</b></article>'+row('<h2>'+(sel?'已选 '+sel.size+' 笔':'费用明细')+'</h2>'+(a.length?btn(sel?'取消选择':'批量操作','selectMode()'):''))+(sel?btn(sel.size===a.length?'取消全选':'全选','toggleAll()'):'')+(a.length?'<section class="stack">'+a.map((x,i)=>(!i||a[i-1].date!==x.date?'<div class="day">'+esc(x.date||'未设置日期')+'</div>':'')+btn('<span>'+(sel?(sel.has(x.id)?'☑ ':'☐ '):'')+esc(x.n)+(x.note?'<br><small>'+esc(x.note)+'</small>':'')+'</span><strong>'+money(x.v)+'</strong>','choose('+x.id+')','row line '+(sel&&sel.has(x.id)?'picked':''))).join('')+'</section>':'<p>还没有费用，点击下方按钮添加。</p>')+bar(sel?btn('删除','removeItems()','danger',!sel.size)+btn('移动到…','moveMenu()','primary',!sel.size):btn('导入','importMenu()')+btn('＋ 添加费用','editItem()','primary'))
+}
+function manage(){pop('管理账本',btn('修改标题','editBook(true)')+btn('删除账本','askDelete()','danger'))}
+function form(title,obj,item,copy=false){
+pop(title,'<form id="editor"><input required maxlength="80" aria-label="名称" placeholder="'+(item?'费用项目，如住宿':'自定义标题')+'" value="'+esc(obj?obj.n:'')+'">'+(item?'<input required inputmode="decimal" placeholder="人民币金额（元）" value="'+(obj?(obj.v/100).toFixed(2):'')+'"><label>费用日期<input type="date" max="9999-12-31" '+(obj&&!obj.date?'':'required')+' value="'+(obj?obj.date||'':today())+'"></label><input maxlength="200" placeholder="备注（选填）" value="'+esc(obj&&obj.note||'')+'">':'')+'<em></em><div class="row">'+(item&&(!obj||copy)?'<button type="button" id="more">保存并继续</button>':'')+'<button class="primary">保存</button></div></form>')
+let f=document.querySelector('form'),err=s=>f.querySelector('em').textContent=s
+f.elements[0].focus()
+let more=f.querySelector('#more')
+if(more)more.onclick=e=>{if(f.reportValidity())f.onsubmit(e,true)}
+f.onsubmit=(e,again=false)=>{e.preventDefault();let n=f.elements[0].value.trim()
+if(!n)return err('请输入名称')
+if(item){let s=f.elements[1].value.trim()
+if(!/^\d{1,9}(\.\d{1,2})?$/.test(s)||Number(s)<=0)return err('请输入正数，整数最多 9 位，小数最多 2 位')
+let v=Math.round(Number(s)*100)
+let date=f.elements[2].value||undefined
+let note=f.elements[3].value.trim()
+if(obj&&!copy)Object.assign(obj,{n,v,date,note});else cur.items.unshift({id:++db.seq,n,v,date,note})
+if(again){save();editItem();document.querySelector('form').elements[2].value=date||today();return}
+}else{if(n==='待归类'||books().some(b=>b!==obj&&b.n===n))return err('此标题已占用')
+if(obj)obj.n=n;else{let b={id:++db.seq,n,items:[]};books().unshift(b);if(sel)return move(b.id);cur=b}}
+save()}}
+function editBook(edit){form(edit?'修改标题':'新建账本',edit?cur:null,false)}
+function editItem(x){form(x?'编辑费用':'添加费用',x,true)}
+function selectMode(){sel=sel?null:new Set();render()}
+function toggleAll(){sel=new Set(sel.size===cur.items.length?[]:cur.items.map(x=>x.id));render()}
+function choose(id){if(!sel)return editItem(cur.items.find(x=>x.id));if(sel.has(id))sel.delete(id);else sel.add(id);render()}
+function moveMenu(){pop('移动 '+sel.size+' 笔费用到',books().filter(b=>b!==cur).map(b=>btn(esc(b.n),'move('+b.id+')')).join('')+btn('＋ 新建账本并移入','editBook(false)','primary'))}
+function target(id){if(find(id))return find(id);if(!find(0))books().push(loose());return find(0)}
+function move(id){target(id).items=cur.items.filter(x=>sel.has(x.id)).concat(target(id).items);cur.items=cur.items.filter(x=>!sel.has(x.id));save()}
+function removeItems(){pop('将选中的 '+sel.size+' 笔费用移入回收站？',btn('确认删除','dropItems()','danger'))}
+function dropItems(){remember();cur.items=cur.items.filter(x=>{if(!sel.has(x.id))return true;db.bin.unshift({x,id:cur.id,from:cur.n});return false});save(true)}
+function askDelete(){pop('删除「'+esc(cur.n)+'」',cur.items.length?'<p>同步删除 '+cur.items.length+' 笔费用吗？</p>'+btn('保留费用，移至待归类','dropBook(false)')+btn('账本和费用一起移入回收站','dropBook(true)','danger'):btn('移入回收站','dropBook(true)','danger'))}
+function dropBook(all){if(!all){target(0).items=cur.items.concat(target(0).items);cur.items=[]}db.bin.unshift({b:cur});db.books=books().filter(b=>b!==cur);cur=null;save()}
+function restore(i){let r=db.bin.splice(i,1)[0];if(r.b){while(books().some(b=>b.n===r.b.n))r.b.n+='（恢复）';books().unshift(r.b)}else target(r.id).items.unshift(r.x);save()}
+function purge(i){pop('彻底删除后无法恢复',btn('永久删除「'+esc((db.bin[i].b||db.bin[i].x).n)+'」','db.bin.splice('+i+',1);save()','danger'))}
+render()
+</script></html>
